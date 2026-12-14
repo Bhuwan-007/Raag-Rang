@@ -1,0 +1,35 @@
+:root {
+  /* Colours */
+  --paper: #F1E7D0;
+  --ink: #2B2118;
+  --accent: #9C3D2E;
+  --gold: #B8923B;
+  --indigo: #2F3E66;
+  --crimson: #8E1F2F;
+  --sage: #8A9A7B;
+  --terracotta: #B5562F;
+
+  /* Type (placeholders from DESIGN.md) */
+  --font-heading: Georgia, serif;
+  --font-body: system-ui, sans-serif;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+
+  /* Shape */
+  --radius: 8px;
+
+  /* Motion */
+  --motion-duration: 300ms;
+  --motion-easing: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration: 0ms;
+  }
+}
