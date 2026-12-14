@@ -6,6 +6,7 @@ dist/
 dist-ssr/
 .vite/
 coverage/
+*.tsbuildinfo
 
 # Environment
 .env
