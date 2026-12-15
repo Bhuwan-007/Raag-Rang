@@ -8,8 +8,23 @@ import {
 } from '../audio-core/engine';
 import { VOICE_PRESET } from '../config/presets';
 import type { StrokeEvent, VoiceFrame } from '../contracts';
+import { Canvas2DRenderer } from '../renderer/canvasRenderer';
+import {
+  generateFakeEvents,
+  type FakePresetName,
+} from '../renderer/fakeEvents';
 
 type MicStatus = 'idle' | 'starting' | 'listening' | 'unavailable';
+
+const FAKE_PRESETS: ReadonlyArray<{ id: FakePresetName; label: string }> = [
+  { id: 'heldSa', label: 'Held Sa' },
+  { id: 'heldSaWobble', label: 'Held Sa (5c wobble)' },
+  { id: 'slowAscent', label: 'Slow ascent' },
+  { id: 'descent', label: 'Descent' },
+  { id: 'saToPaLeap', label: 'Sa to Pa leap' },
+  { id: 'breathAndPhrase', label: 'Breath & 2nd phrase' },
+  { id: 'aalap', label: '2-min aalap' },
+];
 
 export function App() {
   const [status, setStatus] = useState<MicStatus>('idle');
@@ -20,8 +35,13 @@ export function App() {
   const [manualNote, setManualNote] = useState<NoteName>('C');
   const [manualOctave, setManualOctave] = useState<number>(3);
   const [manualFineCents, setManualFineCents] = useState<number>(0);
+  const [fakePreset, setFakePreset] = useState<FakePresetName>('aalap');
+  const [seed, setSeed] = useState<number>(42);
 
   const engineRef = useRef<WebAudioEngine | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rendererRef = useRef<Canvas2DRenderer | null>(null);
+  const lastLiveTRef = useRef<number>(0);
   const f0Ref = useRef<HTMLElement | null>(null);
   const centsRef = useRef<HTMLElement | null>(null);
   const confidenceRef = useRef<HTMLElement | null>(null);
@@ -120,10 +140,30 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return;
+    }
+    const renderer = new Canvas2DRenderer();
+    renderer.init(canvas, seed);
+    rendererRef.current = renderer;
+    return () => {
+      rendererRef.current = null;
+    };
+  }, [seed]);
+
+  useEffect(() => {
     const engine = new WebAudioEngine();
     engineRef.current = engine;
-    const unsubFrame = engine.onFrame(writeFrameToDom);
-    const unsubEvent = engine.onEvent(writeEventToDom);
+    const unsubFrame = engine.onFrame((frame) => {
+      lastLiveTRef.current = frame.t;
+      writeFrameToDom(frame);
+      rendererRef.current?.tick(frame.t);
+    });
+    const unsubEvent = engine.onEvent((event) => {
+      writeEventToDom(event);
+      rendererRef.current?.push(event);
+    });
 
     return () => {
       unsubFrame();
@@ -200,6 +240,26 @@ export function App() {
     setNotice(`Sa set to ${manualNote}${manualOctave} (${hz.toFixed(1)} Hz)`);
   };
 
+  const handleRenderFakePreset = () => {
+    const canvas = canvasRef.current;
+    const renderer = rendererRef.current;
+    if (!canvas || !renderer) {
+      return;
+    }
+    renderer.init(canvas, seed);
+    const events = generateFakeEvents(fakePreset);
+    for (const event of events) {
+      renderer.push(event);
+      renderer.tick(event.t);
+    }
+    const lastT = events[events.length - 1]?.t ?? 0;
+    renderer.tick(lastT + 120);
+  };
+
+  const handleClearCanvas = () => {
+    rendererRef.current?.clear();
+  };
+
   return (
     <main
       style={{
@@ -220,9 +280,87 @@ export function App() {
           Raag Rang
         </h1>
         <p style={{ margin: 0, opacity: 0.8 }}>
-          Phase 2: Calibration and StrokeEvents (Voice preset)
+          Phase 3: Basic 2D painting &amp; look tests
         </p>
       </header>
+
+      <section
+        aria-label="Painting canvas"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-2)',
+        }}
+      >
+        <canvas
+          ref={canvasRef}
+          width={720}
+          height={720}
+          style={{
+            width: '100%',
+            maxWidth: '520px',
+            aspectRatio: '1 / 1',
+            borderRadius: 'var(--radius)',
+            border: '1px solid var(--sage)',
+            backgroundColor: 'var(--paper)',
+          }}
+        />
+        <div
+          style={{
+            display: 'flex',
+            gap: 'var(--space-2)',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          <select
+            aria-label="Look test preset"
+            value={fakePreset}
+            onChange={(e) => setFakePreset(e.target.value as FakePresetName)}
+          >
+            {FAKE_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label="Seed"
+            type="number"
+            value={seed}
+            onChange={(e) => setSeed(Number(e.target.value))}
+            style={{ width: '5rem' }}
+          />
+          <button
+            type="button"
+            onClick={handleRenderFakePreset}
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: 'var(--paper)',
+              border: 'none',
+              borderRadius: 'var(--radius)',
+              padding: 'var(--space-1) var(--space-3)',
+              cursor: 'pointer',
+            }}
+          >
+            Render preset
+          </button>
+          <button
+            type="button"
+            onClick={handleClearCanvas}
+            style={{
+              backgroundColor: 'var(--paper)',
+              color: 'var(--ink)',
+              border: '1px solid var(--ink)',
+              borderRadius: 'var(--radius)',
+              padding: 'var(--space-1) var(--space-3)',
+              cursor: 'pointer',
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      </section>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <button
