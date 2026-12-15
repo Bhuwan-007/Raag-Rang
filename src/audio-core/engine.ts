@@ -6,6 +6,14 @@ import type {
   Unsubscribe,
   VoiceFrame,
 } from '../contracts';
+import { PhraseAnalyzer } from './analyzer';
+import {
+  calibrateFromFrames,
+  hzToCents,
+  manualCalibration,
+  type CalibrationResult,
+} from './calibration';
+import { EventLog } from './eventLog';
 import pitchWorkletUrl from './pitchWorklet.ts?worker&url';
 import type { PitchWorkletOptions } from './pitchWorklet';
 
@@ -25,12 +33,42 @@ export class AudioEngineError extends Error {
   }
 }
 
+export type CalibrationMode = 'hold' | 'plucks';
+
+export type MicDiagnostics = {
+  trackLabel: string;
+  trackMuted: boolean;
+  trackReadyState: MediaStreamTrackState | 'none';
+  settings: {
+    channelCount: number | undefined;
+    sampleRate: number | undefined;
+    deviceId: string | undefined;
+  };
+  appliedConstraints: MediaTrackConstraints;
+  filterType: BiquadFilterType;
+  filterFrequencyHz: number;
+  contextSampleRate: number;
+};
+
 export class WebAudioEngine implements AudioEngine {
   private audioContext: AudioContext | null = null;
   private mediaStream: MediaStream | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
   private highPassNode: BiquadFilterNode | null = null;
+  private preFilterAnalyser: AnalyserNode | null = null;
+  private postFilterAnalyser: AnalyserNode | null = null;
+  private preFilterBuffer: Float32Array<ArrayBuffer> | null = null;
+  private postFilterBuffer: Float32Array<ArrayBuffer> | null = null;
   private workletNode: AudioWorkletNode | null = null;
+  private diagnostics: MicDiagnostics | null = null;
+
+  private activePreset: InputPreset | null = null;
+  private saHz: number | null = null;
+  private analyzer: PhraseAnalyzer | null = null;
+  private lastFrameT = 0;
+  private readonly eventLog = new EventLog();
+  private recentAmbientFrames: VoiceFrame[] = [];
+  private calibrationCollector: ((frame: VoiceFrame) => void) | null = null;
 
   private readonly frameListeners = new Set<(frame: VoiceFrame) => void>();
   private readonly eventListeners = new Set<(event: StrokeEvent) => void>();
@@ -73,6 +111,11 @@ export class WebAudioEngine implements AudioEngine {
       highPass.frequency.value = preset.highPassHz;
       highPass.Q.value = Math.SQRT1_2;
 
+      const preAnalyser = ctx.createAnalyser();
+      preAnalyser.fftSize = 2048;
+      const postAnalyser = ctx.createAnalyser();
+      postAnalyser.fftSize = 2048;
+
       const windowSize = computeWindowSize(ctx.sampleRate);
       const hopSize = Math.max(
         AUDIO_CONFIG.minHopSamples,
@@ -92,24 +135,48 @@ export class WebAudioEngine implements AudioEngine {
       });
 
       worklet.port.onmessage = (event: MessageEvent<VoiceFrame>) => {
-        const frame = event.data;
-        for (const listener of this.frameListeners) {
-          listener(frame);
-        }
+        this.handleFrame(event.data);
       };
 
+      source.connect(preAnalyser);
       source.connect(highPass);
+      highPass.connect(postAnalyser);
       highPass.connect(worklet);
 
       if (ctx.state === 'suspended') {
         await ctx.resume();
       }
 
+      const track = stream.getAudioTracks()[0];
+      const settings = track?.getSettings();
+      const diagnostics: MicDiagnostics = {
+        trackLabel: track?.label ?? '',
+        trackMuted: track?.muted ?? false,
+        trackReadyState: track?.readyState ?? 'none',
+        settings: {
+          channelCount: settings?.channelCount,
+          sampleRate: settings?.sampleRate,
+          deviceId: settings?.deviceId,
+        },
+        appliedConstraints: track?.getConstraints() ?? {},
+        filterType: highPass.type,
+        filterFrequencyHz: highPass.frequency.value,
+        contextSampleRate: ctx.sampleRate,
+      };
+      console.info('[Raag Rang audio diagnostics]', diagnostics);
+
       this.audioContext = ctx;
       this.mediaStream = stream;
       this.sourceNode = source;
       this.highPassNode = highPass;
+      this.preFilterAnalyser = preAnalyser;
+      this.postFilterAnalyser = postAnalyser;
+      this.preFilterBuffer = new Float32Array(preAnalyser.fftSize);
+      this.postFilterBuffer = new Float32Array(postAnalyser.fftSize);
       this.workletNode = worklet;
+      this.diagnostics = diagnostics;
+      this.activePreset = preset;
+      this.recentAmbientFrames = [];
     } catch (err) {
       stream.getTracks().forEach((track) => track.stop());
       await ctx.close().catch(() => {});
@@ -118,11 +185,28 @@ export class WebAudioEngine implements AudioEngine {
   }
 
   stop(): void {
+    if (this.analyzer) {
+      const flushed = this.analyzer.flush(this.lastFrameT);
+      this.emitEvents(flushed);
+    }
+    this.calibrationCollector = null;
+
     if (this.workletNode) {
       this.workletNode.port.onmessage = null;
       this.workletNode.disconnect();
       this.workletNode = null;
     }
+    if (this.postFilterAnalyser) {
+      this.postFilterAnalyser.disconnect();
+      this.postFilterAnalyser = null;
+    }
+    if (this.preFilterAnalyser) {
+      this.preFilterAnalyser.disconnect();
+      this.preFilterAnalyser = null;
+    }
+    this.preFilterBuffer = null;
+    this.postFilterBuffer = null;
+    this.diagnostics = null;
     if (this.highPassNode) {
       this.highPassNode.disconnect();
       this.highPassNode = null;
@@ -141,8 +225,66 @@ export class WebAudioEngine implements AudioEngine {
     }
   }
 
-  async calibrate(): Promise<number> {
-    throw new Error('Calibration is implemented in Phase 2.');
+  async calibrate(mode: CalibrationMode = 'hold'): Promise<number> {
+    if (!this.audioContext || !this.activePreset) {
+      throw new Error('Start the microphone before calibrating Sa.');
+    }
+
+    const durationMs =
+      mode === 'plucks'
+        ? AUDIO_CONFIG.calibration.pluckDurationMs
+        : AUDIO_CONFIG.calibration.holdDurationMs;
+
+    const captured: VoiceFrame[] = [];
+    const silenceSnapshot = [...this.recentAmbientFrames];
+
+    await new Promise<void>((resolve) => {
+      this.calibrationCollector = (frame) => {
+        captured.push(frame);
+      };
+      setTimeout(() => {
+        this.calibrationCollector = null;
+        resolve();
+      }, durationMs);
+    });
+
+    const unvoicedDuringCal = captured.filter((f) => f.f0 === null);
+    const silenceFrames =
+      silenceSnapshot.length > 0 ? silenceSnapshot : unvoicedDuringCal;
+
+    const result = calibrateFromFrames(captured, silenceFrames);
+    this.applyCalibration(result);
+    return result.saHz;
+  }
+
+  setManualSa(saHz: number): CalibrationResult {
+    const result = manualCalibration(saHz, this.recentAmbientFrames);
+    this.applyCalibration(result);
+    return result;
+  }
+
+  getSaHz(): number | null {
+    return this.saHz;
+  }
+
+  getDiagnostics(): MicDiagnostics | null {
+    return this.diagnostics;
+  }
+
+  readAnalyserPeaks(): { preFilterPeak: number; postFilterPeak: number } {
+    const preFilterPeak = readPeakFromAnalyser(
+      this.preFilterAnalyser,
+      this.preFilterBuffer,
+    );
+    const postFilterPeak = readPeakFromAnalyser(
+      this.postFilterAnalyser,
+      this.postFilterBuffer,
+    );
+    return { preFilterPeak, postFilterPeak };
+  }
+
+  getEventLog(): EventLog {
+    return this.eventLog;
   }
 
   onEvent(callback: (event: StrokeEvent) => void): Unsubscribe {
@@ -158,6 +300,78 @@ export class WebAudioEngine implements AudioEngine {
       this.frameListeners.delete(callback);
     };
   }
+
+  private applyCalibration(result: CalibrationResult): void {
+    this.saHz = result.saHz;
+    if (this.activePreset) {
+      this.analyzer = new PhraseAnalyzer({
+        saHz: result.saHz,
+        preset: this.activePreset,
+        noiseFloorDb: result.noiseFloorDb,
+        loudLevelDb: result.loudLevelDb,
+      });
+    }
+  }
+
+  private handleFrame(rawFrame: VoiceFrame): void {
+    this.lastFrameT = rawFrame.t;
+    const frame: VoiceFrame =
+      this.saHz !== null && rawFrame.f0 !== null
+        ? { ...rawFrame, cents: hzToCents(rawFrame.f0, this.saHz) }
+        : rawFrame;
+
+    if (frame.f0 === null) {
+      this.recentAmbientFrames.push(frame);
+      const cutoff = frame.t - AUDIO_CONFIG.calibration.silenceFloorMs;
+      while (
+        this.recentAmbientFrames.length > 0 &&
+        (this.recentAmbientFrames[0]?.t ?? 0) < cutoff
+      ) {
+        this.recentAmbientFrames.shift();
+      }
+    }
+
+    this.calibrationCollector?.(frame);
+
+    for (const listener of this.frameListeners) {
+      listener(frame);
+    }
+
+    if (this.analyzer) {
+      const events = this.analyzer.processFrame(frame);
+      this.emitEvents(events);
+    }
+  }
+
+  private emitEvents(events: readonly StrokeEvent[]): void {
+    if (events.length === 0) {
+      return;
+    }
+    this.eventLog.recordAll(events);
+    for (const event of events) {
+      for (const listener of this.eventListeners) {
+        listener(event);
+      }
+    }
+  }
+}
+
+function readPeakFromAnalyser(
+  analyser: AnalyserNode | null,
+  buffer: Float32Array<ArrayBuffer> | null,
+): number {
+  if (!analyser || !buffer) {
+    return 0;
+  }
+  analyser.getFloatTimeDomainData(buffer);
+  let peak = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    const abs = Math.abs(buffer[i] ?? 0);
+    if (abs > peak) {
+      peak = abs;
+    }
+  }
+  return peak;
 }
 
 function classifyMicError(err: unknown): AudioEngineError {

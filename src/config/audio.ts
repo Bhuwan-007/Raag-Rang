@@ -29,6 +29,32 @@ export const AUDIO_CONFIG = {
   },
   /** Small epsilon to prevent log(0) or division by zero in spectral math. */
   spectralEpsilon: 1e-12,
+  /** Confidence hysteresis thresholds (ARCHITECTURE.md). */
+  confidenceHysteresis: {
+    start: 0.75,
+    sustain: 0.6,
+  },
+  /** Phrase, breath, and leap thresholds (ARCHITECTURE.md). */
+  events: {
+    breathPauseMs: 200,
+    phraseEndMs: 700,
+    leapCents: 500,
+    leapWindowMs: 150,
+  },
+  /** Calibration durations and defaults (ARCHITECTURE.md). */
+  calibration: {
+    silenceFloorMs: 1000,
+    holdDurationMs: 3000,
+    pluckDurationMs: 3500,
+    minConfidentFrames: 5,
+    defaultA4Hz: 440,
+    loudHeadroomDb: 12,
+    fallbackDynamicRangeDb: 30,
+    minDynamicRangeDb: 12,
+    defaultNoiseFloorDb: -55,
+  },
+  /** Breathiness flatness mapping (VISUALS.md). */
+  breathinessFlatnessRange: [0.02, 0.35] as readonly [number, number],
 } as const;
 
 /**

@@ -10,6 +10,11 @@ export type VoiceFrame = {
   rms: number;
   centroid: number;
   flatness: number;
+  sampleRate?: number;
+  windowSize?: number;
+  gateOpen?: boolean;
+  peak?: number;
+  workletChannels?: number;
 };
 
 export type GestureKind =

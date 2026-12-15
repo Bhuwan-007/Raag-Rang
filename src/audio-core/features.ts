@@ -21,6 +21,20 @@ export function computeRms(buffer: Float32Array): number {
 }
 
 /**
+ * Peak absolute amplitude of a time-domain buffer (0..1 for [-1, 1] floats).
+ */
+export function computePeak(buffer: Float32Array): number {
+  let peak = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    const abs = Math.abs(buffer[i] ?? 0);
+    if (abs > peak) {
+      peak = abs;
+    }
+  }
+  return peak;
+}
+
+/**
  * In-place radix-2 Cooley-Tukey FFT. `re` and `im` must have the same power-of-two length.
  */
 function fftInPlace(re: Float64Array, im: Float64Array): void {
