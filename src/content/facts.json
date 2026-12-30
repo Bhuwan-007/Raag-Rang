@@ -1,0 +1,20 @@
+[
+  {
+    "id": "placeholder-1",
+    "text_en": "Placeholder note 1 — replace with a verified musical fact before publishing.",
+    "source": "unverified placeholder",
+    "verified": false
+  },
+  {
+    "id": "placeholder-2",
+    "text_en": "Placeholder note 2 — replace with a verified musical fact before publishing.",
+    "source": "unverified placeholder",
+    "verified": false
+  },
+  {
+    "id": "placeholder-3",
+    "text_en": "Placeholder note 3 — replace with a verified musical fact before publishing.",
+    "source": "unverified placeholder",
+    "verified": false
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "dawn-bhairav",
+    "hours": [5, 8],
+    "raag": "Bhairav",
+    "note": "according to tradition"
+  },
+  {
+    "id": "day-bhupali",
+    "hours": [8, 16],
+    "raag": "Kafi",
+    "note": "according to tradition"
+  },
+  {
+    "id": "dusk-yaman",
+    "hours": [16, 19],
+    "raag": "Yaman",
+    "note": "according to tradition"
+  },
+  {
+    "id": "night-malkauns",
+    "hours": [19, 5],
+    "raag": "Malkauns",
+    "note": "according to tradition"
+  }
+]

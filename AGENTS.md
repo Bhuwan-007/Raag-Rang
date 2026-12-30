@@ -27,6 +27,9 @@ Read these before writing code:
 - getUserMedia: echoCancellation, noiseSuppression and autoGainControl are all false.
 - Target 60 fps on a mid-range phone.
 - Colours, fonts and spacing come only from design tokens (docs/DESIGN.md).
+- Visual content lives in `src/styles/tokens.css`, `src/config/scenes.ts`, `src/config/features.ts`, and `src/content/`.
+- Never invent musical facts.
+- Animation must follow the motion rules in docs/DESIGN.md.
 
 ## Out of scope unless asked
 3D mode, profiles, followers, feeds, comments.

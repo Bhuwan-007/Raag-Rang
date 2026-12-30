@@ -47,6 +47,19 @@ export function noteToHz(
   return a4Hz * Math.pow(2, semitonesFromA4 / 12);
 }
 
+export function hzToNoteLabel(
+  hz: number,
+  a4Hz: number = AUDIO_CONFIG.calibration.defaultA4Hz,
+): string {
+  if (hz <= 0 || !Number.isFinite(hz)) {
+    return '—';
+  }
+  const midi = Math.round(69 + 12 * Math.log2(hz / a4Hz));
+  const noteIndex = ((midi % 12) + 12) % 12;
+  const octave = Math.floor(midi / 12) - 1;
+  return `${NOTE_NAMES[noteIndex] ?? 'C'}${octave}`;
+}
+
 export function median(values: readonly number[]): number {
   if (values.length === 0) {
     throw new Error('Cannot compute median of an empty list.');

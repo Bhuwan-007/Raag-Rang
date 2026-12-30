@@ -1,0 +1,118 @@
+{
+  "swaraLegend": [
+    "0: S (Sa)",
+    "1: r (komal Re)",
+    "2: R (shuddha Re)",
+    "3: g (komal Ga)",
+    "4: G (shuddha Ga)",
+    "5: m (shuddha Ma)",
+    "6: M (tivra Ma)",
+    "7: P (Pa)",
+    "8: d (komal Dha)",
+    "9: D (shuddha Dha)",
+    "10: n (komal Ni)",
+    "11: N (shuddha Ni)"
+  ],
+  "raags": [
+    {
+      "name": "Yaman",
+      "thaat": "Kalyan",
+      "swaras": [0, 2, 4, 6, 7, 9, 11],
+      "weights": [1.0, 0, 0.9, 0, 1.3, 0, 1.0, 0.85, 0, 0.85, 0, 1.2],
+      "vadi": 4,
+      "samvadi": 11,
+      "characteristicTransitions": [[11, 2], [2, 4], [4, 6], [6, 9], [9, 11], [11, 0], [6, 4], [4, 2], [2, 0]],
+      "source": "Bhatkhande Kalyan Thaat: S R G M P D N; Vadi G, Samvadi N; N-R-G-M-D-N-S' movement"
+    },
+    {
+      "name": "Bhupali",
+      "thaat": "Kalyan",
+      "swaras": [0, 2, 4, 7, 9],
+      "weights": [1.0, 0, 0.95, 0, 1.3, 0, 0, 1.0, 0, 1.2, 0, 0],
+      "vadi": 4,
+      "samvadi": 9,
+      "characteristicTransitions": [[0, 2], [2, 4], [4, 7], [7, 9], [9, 0], [4, 2], [2, 0], [9, 7]],
+      "source": "Bhatkhande Kalyan Thaat (Audav-Audav): S R G P D (Ma and Ni omitted); Vadi G, Samvadi D"
+    },
+    {
+      "name": "Bhairav",
+      "thaat": "Bhairav",
+      "swaras": [0, 1, 4, 5, 7, 8, 11],
+      "weights": [1.0, 1.2, 0, 0, 0.95, 0.95, 0, 0.9, 1.3, 0, 0, 0.9],
+      "vadi": 8,
+      "samvadi": 1,
+      "characteristicTransitions": [[0, 1], [1, 4], [4, 5], [5, 7], [7, 8], [8, 11], [11, 0], [8, 7], [5, 4], [4, 1], [1, 0]],
+      "source": "Bhatkhande Bhairav Thaat: S r G m P d N; Vadi d, Samvadi r; oscillatory r and d"
+    },
+    {
+      "name": "Bhairavi",
+      "thaat": "Bhairavi",
+      "swaras": [0, 1, 3, 5, 7, 8, 10],
+      "weights": [1.2, 0.95, 0, 1.0, 0, 1.3, 0, 1.0, 0.95, 0, 0.95, 0],
+      "vadi": 5,
+      "samvadi": 0,
+      "characteristicTransitions": [[0, 1], [1, 3], [3, 5], [5, 7], [7, 8], [8, 10], [10, 0], [5, 3], [3, 1], [1, 0]],
+      "source": "Bhatkhande Bhairavi Thaat: S r g m P d n (all komal Re, Ga, Dha, Ni); Vadi m, Samvadi S"
+    },
+    {
+      "name": "Malkauns",
+      "thaat": "Bhairavi",
+      "swaras": [0, 3, 5, 8, 10],
+      "weights": [1.2, 0, 0, 1.0, 0, 1.3, 0, 0, 1.0, 0, 1.0, 0],
+      "vadi": 5,
+      "samvadi": 0,
+      "characteristicTransitions": [[0, 3], [3, 5], [5, 8], [8, 10], [10, 0], [8, 5], [5, 3], [3, 0], [10, 0]],
+      "source": "Bhatkhande Bhairavi Thaat (Audav-Audav): S g m d n (Re and Pa omitted); Vadi m, Samvadi S"
+    },
+    {
+      "name": "Shivaranjani",
+      "thaat": "Kafi",
+      "swaras": [0, 2, 3, 7, 9],
+      "weights": [1.2, 0, 1.0, 1.1, 0, 0, 0, 1.3, 0, 1.0, 0, 0],
+      "vadi": 7,
+      "samvadi": 0,
+      "characteristicTransitions": [[0, 2], [2, 3], [3, 7], [7, 9], [9, 0], [7, 3], [3, 2], [2, 0]],
+      "source": "Kafi Thaat (Audav-Audav): S R g P D (Ma and Ni omitted); Vadi P, Samvadi S"
+    },
+    {
+      "name": "Desh",
+      "thaat": "Khamaj",
+      "swaras": [0, 2, 4, 5, 7, 9, 10, 11],
+      "weights": [1.0, 0, 1.3, 0, 0.75, 1.0, 0, 1.2, 0, 0.85, 0.9, 0.9],
+      "vadi": 2,
+      "samvadi": 7,
+      "characteristicTransitions": [[0, 2], [2, 5], [5, 7], [7, 11], [11, 0], [0, 10], [10, 9], [9, 7], [7, 5], [5, 4], [4, 2], [2, 0]],
+      "source": "Bhatkhande Khamaj Thaat (Audav-Sampurna): Aroha S R m P N S', Avaroha S' n D P m G R S; Vadi R, Samvadi P"
+    },
+    {
+      "name": "Megh Malhar",
+      "thaat": "Kafi",
+      "swaras": [0, 2, 5, 7, 10],
+      "weights": [1.2, 0, 1.0, 0, 0, 1.3, 0, 1.0, 0, 0, 1.0, 0],
+      "vadi": 5,
+      "samvadi": 0,
+      "characteristicTransitions": [[0, 2], [2, 5], [5, 7], [7, 10], [10, 0], [10, 7], [7, 5], [5, 2], [2, 0]],
+      "source": "Kafi Thaat (Audav-Audav): S R m P n (Ga and Dha omitted); Vadi m, Samvadi S"
+    },
+    {
+      "name": "Kafi",
+      "thaat": "Kafi",
+      "swaras": [0, 2, 3, 5, 7, 9, 10],
+      "weights": [1.2, 0, 1.0, 1.0, 0, 1.0, 0, 1.3, 0, 0.95, 1.0, 0],
+      "vadi": 7,
+      "samvadi": 0,
+      "characteristicTransitions": [[0, 2], [2, 3], [3, 5], [5, 7], [7, 9], [9, 10], [10, 0], [7, 5], [5, 3], [3, 2], [2, 0]],
+      "source": "Bhatkhande Kafi Thaat (Sampurna-Sampurna): S R g m P D n; Vadi P, Samvadi S"
+    },
+    {
+      "name": "Bageshri",
+      "thaat": "Kafi",
+      "swaras": [0, 2, 3, 5, 7, 9, 10],
+      "weights": [1.2, 0, 0.45, 1.15, 0, 1.35, 0, 0.45, 0, 1.2, 1.15, 0],
+      "vadi": 5,
+      "samvadi": 0,
+      "characteristicTransitions": [[0, 10], [10, 9], [9, 5], [5, 3], [3, 5], [5, 9], [9, 10], [10, 0], [3, 0]],
+      "source": "Bhatkhande Kafi Thaat (Audav-Sampurna): Aroha S g m D n S' (R, P omitted), Avaroha S' n D m P D g m R S; Vadi m, Samvadi S"
+    }
+  ]
+}

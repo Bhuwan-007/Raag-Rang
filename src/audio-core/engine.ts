@@ -14,6 +14,7 @@ import {
   type CalibrationResult,
 } from './calibration';
 import { EventLog } from './eventLog';
+import { RaagMatcher } from './raagMatcher';
 import pitchWorkletUrl from './pitchWorklet.ts?worker&url';
 import type { PitchWorkletOptions } from './pitchWorklet';
 
@@ -65,6 +66,7 @@ export class WebAudioEngine implements AudioEngine {
   private activePreset: InputPreset | null = null;
   private saHz: number | null = null;
   private analyzer: PhraseAnalyzer | null = null;
+  private raagMatcher = new RaagMatcher();
   private lastFrameT = 0;
   private readonly eventLog = new EventLog();
   private recentAmbientFrames: VoiceFrame[] = [];
@@ -287,6 +289,25 @@ export class WebAudioEngine implements AudioEngine {
     return this.eventLog;
   }
 
+  getRaagNames(): string[] {
+    return this.raagMatcher.getRaagNames();
+  }
+
+  setManualRaag(raagName: string | null): void {
+    this.raagMatcher.setManualRaag(raagName);
+    const result = this.raagMatcher.evaluate();
+    this.emitEvents([
+      {
+        type: 'raag',
+        t: this.lastFrameT,
+        voice: 0,
+        status: result.status,
+        raag: result.raag,
+        confidence: result.confidence,
+      },
+    ]);
+  }
+
   onEvent(callback: (event: StrokeEvent) => void): Unsubscribe {
     this.eventListeners.add(callback);
     return () => {
@@ -303,6 +324,9 @@ export class WebAudioEngine implements AudioEngine {
 
   private applyCalibration(result: CalibrationResult): void {
     this.saHz = result.saHz;
+    const manual = this.raagMatcher.getManualRaag();
+    this.raagMatcher = new RaagMatcher();
+    this.raagMatcher.setManualRaag(manual);
     if (this.activePreset) {
       this.analyzer = new PhraseAnalyzer({
         saHz: result.saHz,
@@ -339,6 +363,17 @@ export class WebAudioEngine implements AudioEngine {
 
     if (this.analyzer) {
       const events = this.analyzer.processFrame(frame);
+      for (const event of events) {
+        if (event.type === 'point') {
+          this.raagMatcher.pushPoint(event.t, event.cents);
+        } else if (event.type === 'phraseEnd' || event.type === 'breath') {
+          this.raagMatcher.onPhraseBreak();
+        }
+      }
+      const raagEvent = this.raagMatcher.maybeEmit(frame.t, 0);
+      if (raagEvent) {
+        events.push(raagEvent);
+      }
       this.emitEvents(events);
     }
   }

@@ -1,6 +1,8 @@
-:root {
+:root,
+[data-theme='ink-wash'] {
   /* Colours */
   --paper: #F1E7D0;
+  --paper-panel: rgba(241, 231, 208, 0.9);
   --ink: #2B2118;
   --accent: #9C3D2E;
   --gold: #B8923B;
@@ -8,10 +10,18 @@
   --crimson: #8E1F2F;
   --sage: #8A9A7B;
   --terracotta: #B5562F;
+  --text-on-scene: #2B2118;
 
-  /* Type (placeholders from DESIGN.md) */
-  --font-heading: Georgia, serif;
-  --font-body: system-ui, sans-serif;
+  /* Placeholder scene backdrop tokens (scenes built in Phase 5b) */
+  --scene-bg-top: #F1E7D0;
+  --scene-bg-bottom: #DCE5D3;
+  --scene-dim: rgba(241, 231, 208, 0.45);
+  --border-soft: rgba(43, 33, 24, 0.16);
+  --shadow-soft: 0 8px 24px rgba(43, 33, 24, 0.08);
+
+  /* Type */
+  --font-heading: 'Tiro Devanagari Hindi', Georgia, serif;
+  --font-body: system-ui, -apple-system, sans-serif;
 
   /* Spacing */
   --space-1: 4px;
@@ -22,14 +32,20 @@
 
   /* Shape */
   --radius: 8px;
+  --radius-pill: 999px;
 
   /* Motion */
   --motion-duration: 300ms;
+  --motion-slow: 1200ms;
+  --motion-crossfade: 4000ms;
   --motion-easing: ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root,
+  [data-theme='ink-wash'] {
     --motion-duration: 0ms;
+    --motion-slow: 0ms;
+    --motion-crossfade: 0ms;
   }
 }

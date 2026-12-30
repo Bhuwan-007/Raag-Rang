@@ -43,3 +43,6 @@ It is not a tuner and nothing counts as a mistake.
 - Raag matching can be wrong if Sa calibration is off, or for songs that only share a raag's notes.
 - One pitch tracker cannot reliably separate two overlapping voices, so duets use two devices first.
 - The same audio-core should be reusable later for a voice-driven game.
+- Visual content lives in `src/styles/tokens.css`, `src/config/scenes.ts`, `src/config/features.ts`, and `src/content/`.
+- Musical facts must never be invented; all raag/historical content requires verified sources.
+- All animations must follow the motion rules in docs/DESIGN.md.
